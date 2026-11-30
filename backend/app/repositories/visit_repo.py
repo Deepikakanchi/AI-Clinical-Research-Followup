@@ -11,7 +11,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.auth import CurrentUser, owner_condition
-from app.db.models import AiSummary, Participant, Visit
+from app.db.models import AiSummary, Participant, SummaryReview, Visit
 
 # Same rule as owner_condition(), written in SQL for the raw queries below
 SCOPE = """(
@@ -108,6 +108,14 @@ def latest_summary(db: Session, visit_id: int) -> AiSummary | None:
         .order_by(AiSummary.created_at.desc(), AiSummary.summary_id.desc()).limit(1)
     )
 
+def has_approved_summary(db: Session, visit_id: int) -> bool:
+    """True when a reviewer has APPROVED a draft for this visit: the visit record is then final."""
+    return db.scalar(
+        select(SummaryReview.review_id)
+        .join(AiSummary, AiSummary.summary_id == SummaryReview.summary_id)
+        .where(AiSummary.visit_id == visit_id, SummaryReview.decision == "APPROVED")
+        .limit(1)
+    ) is not None
 
 def follow_up_report(db: Session, user: CurrentUser, window: int, study_id: int | None) -> dict:
     """Dashboard counts (same rules as Q4 in database/queries.sql), for the caller's participants."""

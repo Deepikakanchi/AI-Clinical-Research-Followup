@@ -15,13 +15,13 @@
  */
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CalendarClock, Loader2, Sparkles } from 'lucide-react';
 import { api } from '@/api/client';
 import {
   Badge, Empty, ErrorBanner, Field, History, LoadState, Modal, PageHeading, SaveButton,
   allowedStatusChanges, dateTime, localInputToIso, pretty, toLocalInput, useApi, useSave,
 } from '@/components/common/ui';
 import { DraftContent } from '@/components/review/DraftPanel';
+import { AlertTriangle, ArrowLeft, CalendarClock, Loader2, Lock, Sparkles } from 'lucide-react';
 
 const ACTIONS = {
   SCHEDULED: 'Reschedule',
@@ -34,8 +34,8 @@ const DRAFT_TEXT = {
   NO_NOTES: 'Add a visit note before an AI draft can be generated.',
   NOT_REQUESTED: 'No AI draft has been generated yet.',
   AWAITING_REVIEW: 'An AI draft is waiting for the assigned reviewer.',
-  APPROVED: 'The reviewer approved a final summary for this visit.',
-  REJECTED: 'The reviewer rejected the last draft. A new draft can be generated.',
+  APPROVED: 'The reviewer approved a final summary for this visit. The record is final.',
+  REJECTED: 'The reviewer rejected the last draft. Add a new note with the missing details, then generate a new draft.',
   DRAFT_UNAVAILABLE: 'The last attempt failed. You can try again.',
   CONSENT_WITHDRAWN: 'Consent withdrawn — AI drafts are disabled.',
 };
@@ -149,7 +149,12 @@ export default function VisitDetailPage() {
                 )) : <Empty text="No notes recorded for this visit." />}
               </LoadState>
 
-              {v.status === 'COMPLETED' ? (
+              {v.draft_state === 'APPROVED' ? (
+                <div className="approved-lock" role="status">
+                  <Lock size={16} />
+                  <span>This visit has a reviewer-approved summary. The record is final, so no more notes can be added.</span>
+                </div>
+              ) : v.status === 'COMPLETED' ? (
                 <form className="note-form" onSubmit={addNote}>
                   <h3>Add a note</h3>
                   <div className="note-guidance">
@@ -222,7 +227,7 @@ export default function VisitDetailPage() {
               )}
             </section>
 
-            <History entityType="visit" entityId={v.visit_id} />
+            <History visitId={v.visit_id} />
 
             {/* ---------- Confirm status change ---------- */}
             <Modal open={!!action} onClose={() => setAction(null)} title={ACTIONS[action] || 'Update visit'} description={`Visit for ${v.participant_code} on ${dateTime(v.scheduled_for)}.`}>

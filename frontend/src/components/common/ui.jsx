@@ -151,9 +151,40 @@ export function DataTable({ columns, rows, renderRow, empty }) {
   );
 }
 
-// Audit history for one record (GET /api/audit-events).
-export function History({ entityType, entityId }) {
-  const q = useApi(['history', entityType, String(entityId)], () => api.auditEvents(entityType, entityId));
+// Readable title and detail for one audit event (codes and statuses only, never note text).
+const EVENT_TITLES = {
+  STUDY_CREATED: 'Study created',
+  PARTICIPANT_ENROLLED: 'Participant registered',
+  CONSENT_CHANGED: 'Consent changed',
+  VISIT_SCHEDULED: 'Visit scheduled',
+  VISIT_RESCHEDULED: 'Visit rescheduled',
+  VISIT_STATUS_CHANGED: 'Visit status changed',
+  NOTE_ADDED: 'Visit note added by coordinator',
+  REVIEW_APPROVED: 'Reviewer approved the AI draft',
+  REVIEW_REJECTED: 'Reviewer rejected the AI draft',
+};
+
+function describeEvent(e) {
+  if (e.action === 'AI_DRAFT_REQUESTED') {
+    const failed = (e.new_value || '').startsWith('FAILED');
+    const code = failed ? (e.new_value || '').replace(/^FAILED[: ]?/, '') : '';
+    return {
+      title: failed ? 'AI draft failed' : 'AI draft generated',
+      detail: failed ? `Draft unavailable${code ? ` (${pretty(code)})` : ''}` : 'Draft sent to the reviewer',
+    };
+  }
+  if (e.action === 'NOTE_ADDED') return { title: EVENT_TITLES.NOTE_ADDED, detail: null };
+  const detail = e.old_value || e.new_value ? `${e.old_value ? `${pretty(e.old_value)} → ` : ''}${pretty(e.new_value || '')}` : null;
+  return { title: EVENT_TITLES[e.action] || pretty(e.action), detail };
+}
+
+// History of one record (entityType + entityId), or a visit's full timeline (visitId):
+// visit changes, notes, AI drafts and review decisions, oldest first.
+export function History({ entityType, entityId, visitId }) {
+  const q = useApi(
+    visitId ? ['history', 'visit-timeline', String(visitId)] : ['history', entityType, String(entityId)],
+    () => (visitId ? api.visitHistory(visitId) : api.auditEvents(entityType, entityId)),
+  );
   return (
     <section className="section-block">
       <h2>History</h2>
@@ -162,13 +193,17 @@ export function History({ entityType, entityId }) {
           <p className="muted small">No history recorded.</p>
         ) : (
           <ol className="timeline">
-            {q.data.map(e => (
-              <li key={e.event_id}>
-                <strong>{pretty(e.action)}</strong>
-                {(e.old_value || e.new_value) && <p>{e.old_value ? `${e.old_value} → ` : ''}{e.new_value}</p>}
-                <small>{e.actor_code} · {dateTime(e.created_at)}</small>
-              </li>
-            ))}
+            {q.data.map(e => {
+              const { title, detail } = describeEvent(e);
+              const failed = e.action === 'AI_DRAFT_REQUESTED' && (e.new_value || '').startsWith('FAILED');
+              return (
+                <li key={e.event_id} className={`tl-${e.entity_type}${failed ? ' tl-failed' : ''}${e.action === 'REVIEW_REJECTED' ? ' tl-rejected' : ''}`}>
+                  <strong>{title}</strong>
+                  {detail && <p>{detail}</p>}
+                  <small>{e.actor_code} · {dateTime(e.created_at)}</small>
+                </li>
+              );
+            })}
           </ol>
         )}
       </LoadState>

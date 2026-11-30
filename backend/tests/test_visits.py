@@ -129,18 +129,30 @@ def test_dashboard_matches_sql_and_updates(client):
     assert client.get("/api/reports/follow-ups", params={"study_id": 2},
                       headers=COORD2).json()["active_participants"] == 5
 
-
 def test_notes_rules(client, db_conn):
     note = {"observation_text": "Participant returned the diary for all 7 days."}
     assert client.post("/api/visits/15/notes", json=note).status_code == 409          # SCHEDULED
-    assert client.post("/api/visits/1/notes", json={"observation_text": "Too short"}).status_code == 422
-    first = db_conn.execute("SELECT observation_text FROM visit_notes WHERE note_id=1").fetchone()
-    r = client.post("/api/visits/1/notes", json=note)
+    assert client.post("/api/visits/4/notes", json={"observation_text": "Too short"}).status_code == 422
+    assert client.post("/api/visits/1/notes", json=note).status_code == 409          # summary already APPROVED
+    assert client.post("/api/visits/4/notes", json={**note, "follow_up_actions": ["Book next visit"]}).status_code == 422
+    first = db_conn.execute("SELECT observation_text FROM visit_notes WHERE note_id=4").fetchone()
+    r = client.post("/api/visits/4/notes", json=note)                                 # REJECTED draft: notes allowed
     assert r.status_code == 201 and r.json()["author_code"] == "COORD-01"
-    notes = client.get("/api/visits/1/notes").json()
+    notes = client.get("/api/visits/4/notes").json()
     assert [n["note_id"] for n in notes][-1] == r.json()["note_id"] and len(notes) == 2   # oldest first
-    assert db_conn.execute("SELECT observation_text FROM visit_notes WHERE note_id=1").fetchone() == first
-    assert client.post("/api/visits/1/notes", json={**note, "follow_up_actions": ["Book next visit"]}).status_code == 422
+    assert db_conn.execute("SELECT observation_text FROM visit_notes WHERE note_id=4").fetchone() == first
+
+# def test_notes_rules(client, db_conn):
+#     note = {"observation_text": "Participant returned the diary for all 7 days."}
+#     assert client.post("/api/visits/15/notes", json=note).status_code == 409          # SCHEDULED
+#     assert client.post("/api/visits/1/notes", json={"observation_text": "Too short"}).status_code == 422
+#     first = db_conn.execute("SELECT observation_text FROM visit_notes WHERE note_id=1").fetchone()
+#     r = client.post("/api/visits/1/notes", json=note)
+#     assert r.status_code == 201 and r.json()["author_code"] == "COORD-01"
+#     notes = client.get("/api/visits/1/notes").json()
+#     assert [n["note_id"] for n in notes][-1] == r.json()["note_id"] and len(notes) == 2   # oldest first
+#     assert db_conn.execute("SELECT observation_text FROM visit_notes WHERE note_id=1").fetchone() == first
+#     assert client.post("/api/visits/1/notes", json={**note, "follow_up_actions": ["Book next visit"]}).status_code == 422
 
 def test_visit_detail_draft_states(client):
     assert client.get("/api/visits/1").json()["draft_state"] == "APPROVED"

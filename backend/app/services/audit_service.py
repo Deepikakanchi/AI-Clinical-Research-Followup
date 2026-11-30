@@ -67,3 +67,13 @@ def list_events(db: Session, user: CurrentUser, entity_type: str, entity_id: int
     if not _entity_in_scope(db, user, entity_type, entity_id):
         raise NotFoundError(f"No {entity_type} {entity_id} found")
     return audit_repo.list_for_entity(db, entity_type, entity_id)
+
+
+
+
+def list_visit_timeline(db: Session, user: CurrentUser, visit_id: int) -> list[AuditEvent]:
+    """Visit scheduled / changed, notes added, AI drafts and review decisions, oldest first.
+    Only the participant's coordinator or assigned reviewer can see it (404 otherwise)."""
+    if not _entity_in_scope(db, user, "visit", visit_id):
+        raise NotFoundError(f"No visit {visit_id} found")
+    return audit_repo.list_for_visit(db, visit_id)

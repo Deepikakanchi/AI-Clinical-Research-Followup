@@ -75,6 +75,7 @@ export const api = {
   registerParticipant: body => request('/api/participants', { method: 'POST', body }),
   changeConsent: (id, body) => request(`/api/participants/${id}/consent`, { method: 'PATCH', body }),
   auditEvents: (entityType, entityId) => request(`/api/audit-events${qs({ entity_type: entityType, entity_id: entityId })}`),
+  visitHistory: visitId => request(`/api/audit-events/visits/${visitId}`),
 
   // ---- Visits, notes, reports (Person 2) ----
   visits: (params = {}) => request(`/api/visits${qs(params)}`),

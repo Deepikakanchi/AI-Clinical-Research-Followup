@@ -1,0 +1,18 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\Trainer\PycharmProjects\PythonProject\AI-Clinical-Research-Followup\backend
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collected 146 items
+
+tests\test_ai.py ..........................................              [ 28%]
+tests\test_auth.py ...............                                       [ 39%]
+tests\test_consent.py .......                                            [ 43%]
+tests\test_note_lock.py ...                                              [ 45%]
+tests\test_participants.py ............................                  [ 65%]
+tests\test_review.py ..............................                      [ 85%]
+tests\test_visit_history.py .....                                        [ 89%]
+tests\test_visits.py ................                                    [100%]
+
+======================= 146 passed in 112.42s (0:01:52) =======================

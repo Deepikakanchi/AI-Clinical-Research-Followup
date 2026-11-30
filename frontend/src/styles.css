@@ -451,3 +451,21 @@ img, svg, video { max-width: 100%; }
 .line-list { margin: 14px 0; }
 .line-list .action-input { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .final-panel .line-list h3 { margin-top: 0; }
+
+
+
+/* ---------- Visit timeline: dot colour by event type ---------- */
+.timeline li.tl-note::before { background: var(--muted-foreground); }      /* source note (grey) */
+.timeline li.tl-summary::before { background: var(--warning); }            /* AI draft (amber) */
+.timeline li.tl-review::before { background: var(--success); }             /* reviewer decision (green) */
+.timeline li.tl-failed::before, .timeline li.tl-rejected::before { background: var(--danger); }
+
+
+
+/* Timeline: title on its own line, even when there is no detail line */
+.timeline strong { display: block; }
+
+/* Visit closed after reviewer approval */
+.approved-lock { display: flex; gap: 10px; align-items: center; margin-top: 16px; padding: 12px 14px;
+  border: 1px solid var(--success); border-radius: 6px; background: var(--success-soft);
+  color: var(--success); font-size: 13px; font-weight: 600; }

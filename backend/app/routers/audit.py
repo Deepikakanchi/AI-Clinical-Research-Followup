@@ -22,3 +22,12 @@ def list_audit_events(entity_type: EntityType = Query(...),
                       user: CurrentUser = Depends(get_current_user)) -> list[AuditEventOut]:
     events = audit_service.list_events(db, user, entity_type, entity_id)
     return [AuditEventOut.model_validate(e) for e in events]
+
+
+
+@router.get("/visits/{visit_id}", response_model=list[AuditEventOut],
+            summary="Full visit timeline: visit changes, notes, AI drafts and review decisions")
+def visit_timeline(visit_id: int, db: Session = Depends(get_db),
+                   user: CurrentUser = Depends(get_current_user)) -> list[AuditEventOut]:
+    events = audit_service.list_visit_timeline(db, user, visit_id)
+    return [AuditEventOut.model_validate(e) for e in events]
