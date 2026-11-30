@@ -8,7 +8,7 @@ Version 2.0 records the system as built and tested: 42 user stories delivered, 1
 
 | Item | Detail |
 | --- | --- |
-| Project | AI-Powered Clinical Research & Patient Follow-up Management (Capstone Project 08) |
+| Project | AI-Powered Clinical Research & Patient Follow-up Management (Capstone Project 03) |
 | Document type | Agile delivery document: scope, workflow, design, backlog, plan, quality |
 | Version | 2.0 (as built) |
 | Prepared by | Rajnish Maurya (Person 1), with Person 2 and Person 3 |
